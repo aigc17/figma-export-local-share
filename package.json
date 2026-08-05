@@ -1,0 +1,60 @@
+{
+  "name": "figma-export-local",
+  "version": "1.0.0",
+  "description": "A local visual console and CLI for bulk downloading Figma files to your computer",
+  "scripts": {
+    "postinstall": "playwright install chromium",
+    "dev": "node scripts/dev.mjs",
+    "dev:server": "node --watch server/index.mjs",
+    "dev:web": "vite",
+    "build": "vite build",
+    "gui": "npm run build && node server/index.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"server/**/*.test.mjs\"",
+    "verify": "npm run typecheck && npm run lint && npm test && npm run build",
+    "get-team-files": "node ./scripts/get-team-files.js",
+    "get-project-files": "node ./scripts/get-project-files.js",
+    "start": "playwright test automations/download.spec.ts --",
+    "start:force": "playwright test automations/download.spec.ts -- -force",
+    "retry": "playwright test --last-failed",
+    "dry-run": "playwright test --list",
+    "report": "playwright show-report"
+  },
+  "author": "Alex Chan",
+  "license": "MIT",
+  "devDependencies": {
+    "@eslint/js": "^9.23.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/express": "^5.0.6",
+    "@types/node": "^20.12.12",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "@vitejs/plugin-react": "^4.7.0",
+    "concurrently": "^9.2.4",
+    "eslint": "^9.23.0",
+    "globals": "^16.0.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.8.3",
+    "typescript-eslint": "^8.28.0",
+    "vite": "^6.4.3"
+  },
+  "dependencies": {
+    "@playwright/test": "^1.60.0",
+    "@radix-ui/react-checkbox": "^1.3.11",
+    "@radix-ui/react-dialog": "^1.1.23",
+    "@radix-ui/react-tabs": "^1.1.21",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "dotenv": "^16.4.5",
+    "express": "^5.2.1",
+    "lucide-react": "^1.28.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "tailwind-merge": "^3.6.0"
+  },
+  "engines": {
+    "node": ">=20.18.1",
+    "npm": ">=10.8.2"
+  }
+}

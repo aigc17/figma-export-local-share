@@ -1,0 +1,183 @@
+/**
+ * [INPUT]: 依赖 TailwindCSS v4 样式引擎与浏览器基础渲染环境
+ * [OUTPUT]: 对外提供 Figma Pricing 派生的亮/暗双主题令牌、由根节点 class 严格驱动的暗色边界、黑色主操作、中性色骨架与状态色
+ * [POS]: src 的设计令牌根，所有 ui 原语与业务界面从此继承视觉语言
+ * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+ */
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  color-scheme: light;
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --muted: #f5f5f5;
+  --muted-foreground: #666666;
+  --subtle: #7a7a7a;
+  --border: #e5e5e5;
+  --input: #cfcfcf;
+  --ring: #000000;
+  --overlay: rgb(15 23 42 / 0.56);
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+  --primary-hover: #2c2c2c;
+  --progress: #0d99ff;
+  --success-surface: #f3ffe3;
+  --success-accent: #67ff7f;
+  --success-foreground: #003b16;
+  --success-contrast: #001e0b;
+  --warning-surface: #fff9e6;
+  --warning-foreground: #5c4813;
+  --warning-muted: #7a651f;
+  --warning-border: #efe3b5;
+  --danger-surface: #ffe5ec;
+  --danger-foreground: #a00e36;
+  --danger-muted: #be2349;
+  --danger-border: #ff9eb7;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #070a12;
+  --foreground: #f8fafc;
+  --card: #0b0f19;
+  --card-foreground: #f8fafc;
+  --popover: #0b0f19;
+  --popover-foreground: #f8fafc;
+  --muted: #151a25;
+  --muted-foreground: #94a3b8;
+  --subtle: #64748b;
+  --border: #252b37;
+  --input: #303746;
+  --ring: #a78bfa;
+  --overlay: rgb(0 0 0 / 0.82);
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --primary-hover: #e5e5e5;
+  --progress: #0d99ff;
+  --success-surface: rgb(6 78 59 / 0.5);
+  --success-accent: #14ae5c;
+  --success-foreground: #6ee7b7;
+  --success-contrast: #001e0b;
+  --warning-surface: rgb(69 45 7 / 0.72);
+  --warning-foreground: #fde68a;
+  --warning-muted: #fcd34d;
+  --warning-border: rgb(217 164 6 / 0.46);
+  --danger-surface: rgb(76 5 25 / 0.72);
+  --danger-foreground: #fda4af;
+  --danger-muted: #fb7185;
+  --danger-border: rgb(244 63 94 / 0.42);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-subtle: var(--subtle);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-progress: var(--progress);
+  --color-success-surface: var(--success-surface);
+  --color-success-accent: var(--success-accent);
+  --color-success-foreground: var(--success-foreground);
+  --color-success-contrast: var(--success-contrast);
+  --color-warning-surface: var(--warning-surface);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-muted: var(--warning-muted);
+  --color-warning-border: var(--warning-border);
+  --color-danger-surface: var(--danger-surface);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-danger-muted: var(--danger-muted);
+  --color-danger-border: var(--danger-border);
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--background); color: var(--foreground); }
+button, input { font: inherit; }
+::selection { background: rgb(103 255 127 / 0.55); }
+
+.scrollbar-thumb-only {
+  scrollbar-color: rgb(148 163 184 / 0.28) transparent;
+  scrollbar-width: thin;
+}
+
+.scrollbar-thumb-only::-webkit-scrollbar { width: 8px; }
+.scrollbar-thumb-only::-webkit-scrollbar-track { background: transparent; }
+.scrollbar-thumb-only::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.28);
+  background-clip: padding-box;
+  border: 2px solid transparent;
+  border-radius: 999px;
+}
+
+.scrollbar-thumb-only::-webkit-scrollbar-thumb:hover { background-color: rgb(0 0 0 / 0.38); }
+
+@media (min-width: 1024px) {
+  .workspace-grid { grid-template-columns: var(--tree-width) minmax(0, 1fr); }
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background: #ffffff;
+}
+
+.dark body::before {
+  background:
+    radial-gradient(circle at 12% 8%, rgb(124 58 237 / 0.16), transparent 32rem),
+    radial-gradient(circle at 92% 20%, rgb(34 211 238 / 0.09), transparent 28rem),
+    linear-gradient(180deg, #0a0e19 0%, #070a12 55%, #060810 100%);
+}
+
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background-image: none;
+  background-size: 40px 40px;
+  mask-image: linear-gradient(to bottom, black, transparent 78%);
+}
+
+.dark body::after {
+  opacity: 0.16;
+  background-image: linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px), linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+}
+
+/* 亮色状态色使用更深前景，暗色状态色保留原有明度。 */
+:root:not(.dark) [class~="text-cyan-100"],
+:root:not(.dark) [class~="text-cyan-200"],
+:root:not(.dark) [class~="text-cyan-300"] { color: #0e7490; }
+:root:not(.dark) [class~="text-emerald-50/80"],
+:root:not(.dark) [class~="text-emerald-100"],
+:root:not(.dark) [class~="text-emerald-200"],
+:root:not(.dark) [class~="text-emerald-300"] { color: #065f46; }
+:root:not(.dark) [class~="text-amber-100"],
+:root:not(.dark) [class~="text-amber-100/75"],
+:root:not(.dark) [class~="text-amber-100/80"],
+:root:not(.dark) [class~="text-amber-200"],
+:root:not(.dark) [class~="text-amber-300"] { color: #a16207; }
+:root:not(.dark) [class~="text-rose-200"],
+:root:not(.dark) [class~="text-rose-300"] { color: #be123c; }

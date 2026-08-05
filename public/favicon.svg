@@ -1,0 +1,17 @@
+<!--
+  [INPUT]: 依赖浏览器 SVG favicon 渲染能力与 Figma Export Local 紫青品牌色
+  [OUTPUT]: 对外提供浏览器页签、书签与历史记录使用的站点识别图标
+  [POS]: public 的品牌入口，以转运折线和出口节点表达 Figma 文件流向本地
+  [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="mark" x1="14" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#22d3ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0b0f19"/>
+  <path d="M18 14h20a8 8 0 0 1 0 16H26a8 8 0 0 0 0 16h20" fill="none" stroke="url(#mark)" stroke-width="8" stroke-linecap="round"/>
+  <path d="m40 39 8 7-8 7" fill="none" stroke="#22d3ee" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

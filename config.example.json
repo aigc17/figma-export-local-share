@@ -1,0 +1,8 @@
+{
+  "accessToken": "",
+  "authCookie": "",
+  "teamId": "",
+  "teamIds": [],
+  "downloadPath": "downloads",
+  "waitTimeout": 15000
+}

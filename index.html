@@ -1,0 +1,21 @@
+<!--
+  [INPUT]: 依赖 Vite 的 src/main.tsx 入口、localStorage 主题偏好与 public/favicon.svg 品牌资产
+  [OUTPUT]: 对外提供 Figma Export Local HTML 容器、无闪烁主题初始化、浏览器页签标题与站点图标
+  [POS]: 项目 Web 文档入口，把浏览器元数据、首帧主题与 React 应用挂载边界连接起来
+  [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
+-->
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#ffffff" />
+    <script>document.documentElement.classList.add(localStorage.getItem("figma-export-local-theme") === "dark" ? "dark" : "light")</script>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <title>Figma Export Local</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

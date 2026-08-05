@@ -1,0 +1,13 @@
+node_modules/
+.DS_Store
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+.auth/
+.local/
+.env*
+!.env.example
+/files.json
+/dist/
+/downloads/
