@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 shadcn 原语、SecretField、LocalDataResetButton、ThemeToggle、WorkspaceTabs、lucide-react 图标、网页登录与 Token 配对契约
- * [OUTPUT]: 对外提供两步首页：主路径 Chrome 登录（含切换账号）+ PAT 显式校验；使用说明为行内小蓝字弹窗、重点亮红；已存账号时先选「继续/新账号」再开 Chrome；Auth Cookie 与其他高级设置同为 details
+ * [OUTPUT]: 对外提供两步首页：主路径 Chrome 登录（含切换账号）+ PAT 显式校验；使用说明为行内小蓝字弹窗、重点亮红；已存账号时先选「继续/新账号」再开 Chrome；说明文件间随机 5–10 秒的自动节流策略
  * [POS]: components 的入口门禁；顶栏三栏网格（品牌 / 页面 Tab / 操作）；强调专用 Chrome 勿关、单账号会话
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -23,8 +23,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { LocalDataResetButton } from "@/components/LocalDataResetButton";
 import { SecretField } from "@/components/SecretField";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -50,7 +48,6 @@ interface SetupPageProps {
   onTokenCommit: () => void;
   onCookieChange: (value: string) => void;
   onCookieCommit: () => void;
-  onConfigChange: (config: AppConfig) => void;
   onOpenLogin: (options?: { replace?: boolean }) => void;
   onContinue: () => void;
   onOpenWorkspace: () => void;
@@ -128,7 +125,6 @@ export function SetupPage({
   onTokenCommit,
   onCookieChange,
   onCookieCommit,
-  onConfigChange,
   onOpenLogin,
   onContinue,
   onOpenWorkspace,
@@ -371,13 +367,9 @@ export function SetupPage({
                 </p>
               </SetupStep>
 
-              <details className="ml-11 text-xs text-muted-foreground">
-                <summary className="cursor-pointer select-none hover:text-foreground">其他高级设置</summary>
-                <div className="mt-3 max-w-xs space-y-2">
-                  <Label htmlFor="wait-timeout">文件间隔（毫秒）</Label>
-                  <Input id="wait-timeout" type="number" min={10000} step={1000} value={config.waitTimeout} onChange={(event) => onConfigChange({ ...config, waitTimeout: Number(event.target.value) })} />
-                </div>
-              </details>
+              <p className="ml-11 text-xs text-muted-foreground">
+                连续下载时，每个文件完成后会随机等待 5–10 秒再处理下一个。
+              </p>
 
               <Button size="lg" className="w-full" disabled={!ready || verifying} onClick={onContinue}>
                 {verifying ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}

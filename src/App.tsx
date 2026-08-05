@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 lib/api 的网页登录—Token 自动配对门禁、组织/空间发现、渐进式多来源清单、本机 remembered-account、SetupPage、BootstrapLoadingPage 与 WorkspacePage
- * [OUTPUT]: 对外提供连接设置 → 中间加载页 → 工作台；账号配对后只按当前空间懒加载清单并缓存分源时间戳；Chrome 登录成功后记忆账号
+ * [OUTPUT]: 对外提供连接设置 → 中间加载页 → 工作台；账号配对后只按当前空间懒加载清单并缓存分源时间戳；准备失败时保留真实失败步骤；Chrome 登录成功后记忆账号
  * [POS]: src 的业务编排根，核对本机身份后协调空间目录、按空间抓取的清单缓存与本地下载
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -657,14 +657,14 @@ export function App() {
     } catch (error) {
       setInventoryProgress((current) => current ? { ...current, status: "idle" } : current);
       const message = error instanceof Error ? error.message : "进入工作台失败";
-      setBootstrap({
+      setBootstrap((current) => ({
         status: "error",
-        step: "error",
+        step: ["verify", "spaces", "files"].includes(current.step) ? current.step : "verify",
         title: "准备工作台失败",
         detail: message,
         percent: 100,
         error: message,
-      });
+      }));
       throw error;
     }
   }
@@ -861,7 +861,6 @@ export function App() {
           onTokenCommit={() => perform("token-verify", validateTokenInput)}
           onCookieChange={setAuthCookie}
           onCookieCommit={() => perform("cookie-verify", validateCookieInput)}
-          onConfigChange={setConfig}
           onOpenLogin={(options) => perform("login", () => openLoginSession(options))}
           onContinue={() => canOpenWorkspace ? setView("workspace") : perform("verify", verifyAndEnterWorkspace)}
           onOpenWorkspace={() => setView("workspace")}

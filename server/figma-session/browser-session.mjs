@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 Playwright 调用系统 Google Chrome 的持久化上下文、cookies 的 Cookie 读写/探测（引用自 ./cookies.mjs [POS]: Cookie 域）、workspaces 的身份/空间规则（引用自 ./workspaces.mjs [POS]: 身份纯规则层）、page-discovery 的页面发现（引用自 ./page-discovery.mjs [POS]: 页面级发现层）与 .auth/source-profile 专用档案
- * [OUTPUT]: 对外提供 BrowserSession（多账号 Cookie JSON + fuid 钉选、登录成功回写本地 authCookie、generation 保护 openLogin/复验竞态、reset 删 Profile、syncAuthCookie 回写最新凭据）
+ * [OUTPUT]: 对外提供 BrowserSession（多账号 Cookie JSON + fuid 钉选、登录成功回写本地 authCookie、generation 保护 openLogin/复验竞态、空间发现合并并发请求并对页面暂未就绪做短重试、reset 删 Profile、syncAuthCookie 回写最新凭据）
  * [POS]: figma-session 的会话生命周期编排：换号与清除后不得复活旧账号会话；Cookie 先探测后销毁，过期/离线时保留 Profile 并回退复验
  *
  * [自指声明]
@@ -30,6 +30,8 @@ export class BrowserSession {
   #generation = 0;
   #contextGeneration = 0;
   #intentionalClose = false;
+  // 自动恢复和用户点击进入可能同时触发；共用一次发现，避免两个流程互相导航同一页。
+  #workspaceDiscoveryPromise = null;
 
   constructor({
     profileDirectory = path.resolve(".auth/source-profile"),
@@ -677,6 +679,17 @@ export class BrowserSession {
   }
 
   async discoverTeams(expectedUserId = "") {
+    if (this.#workspaceDiscoveryPromise) return this.#workspaceDiscoveryPromise;
+    const discovery = this.#discoverTeamsWithRetry(expectedUserId);
+    this.#workspaceDiscoveryPromise = discovery;
+    try {
+      return await discovery;
+    } finally {
+      if (this.#workspaceDiscoveryPromise === discovery) this.#workspaceDiscoveryPromise = null;
+    }
+  }
+
+  async #discoverTeamsWithRetry(expectedUserId = "") {
     const page = await this.getAuthenticatedPage();
     // 多账号 Chrome 会话里，必须先切到 Token 对应的活跃用户，再读 user/state 团队列表。
     if (expectedUserId) {
@@ -687,18 +700,24 @@ export class BrowserSession {
     }
     await page.getByTestId("ProfileButton").waitFor({ timeout: 30000 });
 
-    // 优先会话 API：返回 orgs + teams + spaces，对齐左上角下拉，而不是只吐扁平 team 列表。
-    const fromSession = await this.#discoverWorkspacesFromSession(page);
-    if ((fromSession.teams?.length || 0) > 0 || (fromSession.spaces?.length || 0) > 0) return fromSession;
+    // Figma 刚切换 fuid 时 user/state 和左上角计划器可能短暂为空。
+    // 先用会话 API，再用 DOM 兜底；空结果按递增间隔重试，只有连续为空才报错。
+    const attempts = 4;
+    for (let attempt = 1; attempt <= attempts; attempt += 1) {
+      const fromSession = await this.#discoverWorkspacesFromSession(page);
+      if ((fromSession.teams?.length || 0) > 0 || (fromSession.spaces?.length || 0) > 0) return fromSession;
 
-    const fromDom = await discoverTeamsFromDom(page);
-    if (fromDom.length > 0) {
-      const teams = fromDom;
-      const spaces = buildFigmaSpaces([], teams);
-      return { orgs: [], teams, spaces };
+      const fromDom = await discoverTeamsFromDom(page);
+      if (fromDom.length > 0) {
+        const teams = fromDom;
+        const spaces = buildFigmaSpaces([], teams);
+        return { orgs: [], teams, spaces };
+      }
+
+      if (attempt < attempts) await page.waitForTimeout(1000 + attempt * 1000);
     }
 
-    throw new Error("已登录 Figma，但没有发现可访问的组织或团队空间。请在 Figma 左上角确认该账号下已有空间后重试");
+    throw new Error("已登录 Figma，但多次尝试后仍没有发现可访问的组织或团队空间。请在 Figma 左上角确认该账号下已有空间后重试");
   }
 
   async #discoverWorkspacesFromSession(page) {

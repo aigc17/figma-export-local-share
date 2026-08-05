@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 BootstrapProgress 分步状态与品牌按钮
- * [OUTPUT]: 对外提供进入工作台前的中间加载页：验证账号 → 发现组织/空间 → 拉取文件
+ * [OUTPUT]: 对外提供进入工作台前的中间加载页：验证账号 → 发现组织/空间 → 拉取文件，失败时标准确的当前步骤
  * [POS]: components 的接入过渡场景，避免配对后直接丢进半空工作台
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -16,13 +16,13 @@ const STEPS = [
   { key: "files", label: "拉取项目与文件列表" },
 ] as const;
 
-function stepState(current: BootstrapProgress["step"], key: (typeof STEPS)[number]["key"]) {
+function stepState(current: BootstrapProgress["step"], status: BootstrapProgress["status"], key: (typeof STEPS)[number]["key"]) {
   const order = ["verify", "spaces", "files", "done"] as const;
   type StepKey = (typeof order)[number];
   const normalized: StepKey = current === "error" || current === "idle" ? "verify" : current;
   const currentIndex = order.indexOf(normalized);
   const keyIndex = order.indexOf(key);
-  if (current === "error" && keyIndex === Math.max(0, currentIndex)) return "error";
+  if (status === "error" && keyIndex === Math.max(0, currentIndex)) return "error";
   if (current === "done" || keyIndex < currentIndex) return "done";
   if (keyIndex === currentIndex) return "active";
   return "pending";
@@ -67,7 +67,7 @@ export function BootstrapLoadingPage({
 
           <ol className="space-y-3">
             {STEPS.map((step) => {
-              const state = stepState(progress.step, step.key);
+              const state = stepState(progress.step, progress.status, step.key);
               return (
                 <li key={step.key} className="flex items-center gap-3 rounded-lg border border-border bg-card px-3 py-2.5">
                   <span className={`flex h-7 w-7 items-center justify-center rounded-full text-xs font-semibold ${

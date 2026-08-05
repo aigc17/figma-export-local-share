@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 node:test、断言库、临时目录、DownloadManager 的异步作业状态机与 download-io 的落盘/磁盘边界
- * [OUTPUT]: 提供浏览器异常收口、认证页面获取失败/登录过期/Chrome 关闭暂停、磁盘预检、全队列暂停继续、单项暂停清除、清空队列与 persistPlaywrightDownload 落盘回归验证
+ * [OUTPUT]: 提供 5–10 秒随机间隔边界、浏览器异常收口、认证页面获取失败/登录过期/Chrome 关闭暂停、磁盘预检、全队列暂停继续、单项暂停清除、清空队列与 persistPlaywrightDownload 落盘回归验证
  * [POS]: downloads 的状态机安全网，保证页面中断服务于控制语义且不产生未处理拒绝
  * [PROTOCOL]: 变更时更新此头部，然后检查 CLAUDE.md
  */
@@ -9,10 +9,16 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { DownloadManager } from "./download-manager.mjs";
+import { DownloadManager, randomDownloadIntervalMs } from "./download-manager.mjs";
 import { checkDiskSpace, persistPlaywrightDownload } from "./download-io.mjs";
 
 const sampleFile = (key) => ({ key, name: `文件 ${key}`, projectId: "project", projectName: "项目", teamId: "team", editorType: "figma" });
+
+test("文件间隔每次可在 5 到 10 秒边界内重新抽样", () => {
+  assert.equal(randomDownloadIntervalMs(() => 0), 5_000);
+  assert.equal(randomDownloadIntervalMs(() => 0.5), 7_500);
+  assert.equal(randomDownloadIntervalMs(() => 0.999999), 10_000);
+});
 
 async function waitFor(predicate, timeoutMs = 200) {
   const deadline = Date.now() + timeoutMs;

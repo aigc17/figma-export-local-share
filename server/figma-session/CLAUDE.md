@@ -5,7 +5,7 @@
 > Figma 网页身份与非公开清单域：Cookie 凭据 → 身份/空间规则 → 页面发现 → 会话编排，换号与清除后不得复活旧账号会话。
 
 ## 成员清单
-- `browser-session.mjs`: 会话生命周期编排；可配置独立 Profile 的 Playwright 持久会话，Cookie 先探测后销毁（过期/离线保留 Profile 并回退复验），Chrome/Cookie 登录成功后回调落盘，syncAuthCookie 供长会话回写轮换凭据，generation 保护启动复验与手动登录竞态，reset 删除 Profile
+- `browser-session.mjs`: 会话生命周期编排；可配置独立 Profile 的 Playwright 持久会话，Cookie 先探测后销毁（过期/离线保留 Profile 并回退复验），Chrome/Cookie 登录成功后回调落盘，syncAuthCookie 供长会话回写轮换凭据，generation 保护启动复验与手动登录竞态；空间发现会合并自动恢复/手动进入的并发请求，并对 Figma 刚切换账号时的暂时空结果做递增短重试；reset 删除 Profile
 - `cookies.mjs`: Cookie 域；多账号 Auth Cookie JSON + fuid 钉选解析、probeFigmaAuthCookie 无损活性探测（valid/invalid/offline/unknown）、受限 Chrome 下 CDP 回退读写与整站清空
 - `cookies.test.mjs`: 多账号解析/URL 解码/fuid 钉选、活性探测“只有明确证据才判死”边界与 CDP 回退的回归验证
 - `workspaces.mjs`: 身份与空间纯规则层；文件链接解析、session users 归一化、活跃身份选择、Token—网页身份匹配与 orgs/teams→spaces 折叠

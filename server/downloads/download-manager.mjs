@@ -1,6 +1,6 @@
 /**
  * [INPUT]: 依赖 BrowserSession 已认证页面、config-store 下载策略、DownloadHistory、path-utils 路径规则与 download-io 的落盘/磁盘边界（引用自 ./download-io.mjs [POS]: 落盘与磁盘边界层）
- * [OUTPUT]: 对外提供 DownloadManager：串行下载、细阶段 progress/phaseDetail 心跳、任务/条目 elapsedMs 总耗时、多账号选择、干净原名落盘
+ * [OUTPUT]: 对外提供 DownloadManager：串行下载、文件间随机 5–10 秒节流、细阶段 progress/phaseDetail 心跳、任务/条目 elapsedMs 总耗时、多账号选择、干净原名落盘
  * [POS]: downloads 的核心下载状态机；大文件 preparing 慢爬升 + 墙钟总耗时，暂停恢复以重新生成当前文件实现；磁盘不足、认证页面不可用、登录过期或 Chrome 被关时快速失败并暂停队列，成功后回写最新 authn Cookie，sidecar 写失败不降级成功下载
  *
  * [自指声明]
@@ -17,6 +17,15 @@ import { allocateUniqueBaseName, buildFileUrl, buildProjectDirectory, sanitizeSe
 // 大文件（几百 MB）打开编辑器与导出都可能很久；超时只兜底卡死，不按“普通网页”估。
 const editorReadyTimeout = 10 * 60 * 1000;
 const downloadEventTimeout = 60 * 60 * 1000;
+const minimumDownloadIntervalMs = 5_000;
+const maximumDownloadIntervalMs = 10_000;
+const averageDownloadIntervalMs = (minimumDownloadIntervalMs + maximumDownloadIntervalMs) / 2;
+
+/** 每个文件结束时重新抽样，返回包含 5 秒和 10 秒边界的整数毫秒。 */
+export function randomDownloadIntervalMs(random = Math.random) {
+  return minimumDownloadIntervalMs
+    + Math.floor(random() * (maximumDownloadIntervalMs - minimumDownloadIntervalMs + 1));
+}
 
 function formatElapsed(ms) {
   // 先换算秒再取整，避免 70.063999… 这类浮点尾巴。
@@ -163,7 +172,7 @@ export class DownloadManager {
       ? Math.max(0, active.estimatedDurationMs - (now - new Date(active.startedAt).getTime()))
       : 0;
     const estimatedRemainingMs = this.#job.status === "running"
-      ? activeRemaining + counts.pending * ((active?.estimatedDurationMs || 90_000) + this.#getConfig().waitTimeout)
+      ? activeRemaining + counts.pending * ((active?.estimatedDurationMs || 90_000) + averageDownloadIntervalMs)
       : 0;
     // 任务总耗时：墙钟时间（createdAt → completedAt/now），批量出发前用来估真实节奏。
     const jobEndMs = this.#job.completedAt ? new Date(this.#job.completedAt).getTime() : now;
@@ -512,7 +521,11 @@ export class DownloadManager {
         this.#activePage = null;
         this.#activeItemKey = null;
       }
-      if (!job.clearRequested && !job.stopRequested && !job.pauseRequested && config.waitTimeout > 0) await this.#waitForControl(config.waitTimeout);
+      // 每个文件结束后都重新随机，避免以固定节奏连续请求 Figma。
+      // waitTimeout=0 仅保留给状态机单测跳过真实等待；生产配置不会产生 0。
+      if (!job.clearRequested && !job.stopRequested && !job.pauseRequested && config.waitTimeout !== 0) {
+        await this.#waitForControl(randomDownloadIntervalMs());
+      }
     }
     if (job.clearRequested) return;
     job.status = job.stopRequested
