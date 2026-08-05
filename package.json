@@ -1,7 +1,7 @@
 {
   "name": "figma-export-local",
   "version": "1.0.0",
-  "description": "A local visual console and CLI for bulk downloading Figma files to your computer",
+  "description": "在本机批量下载 Figma 文件的可视化工具与 CLI",
   "scripts": {
     "postinstall": "playwright install chromium",
     "dev": "node scripts/dev.mjs",

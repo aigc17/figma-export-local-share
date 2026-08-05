@@ -1,267 +1,121 @@
-# figma-export-local
+# Figma Export Local
 
-figma-export-local is a local visual console and CLI for bulk downloading Figma, FigJam, and Figma Slides files to your desktop in Figma's proprietary `.fig`/`.jam`/`.deck` format. It supports downloading by team, project, drafts, and files shared with you.
+一个在本机运行的 Figma 文件批量下载工具，提供可视化操作界面，可按团队、项目、个人草稿和“与我共享”浏览文件，并将 Figma Design、FigJam、Figma Slides 文件以原始格式下载到本地。
 
-This repository is intentionally scoped to **local download only**.
+本项目只提供**下载到本机**的功能。账号凭据、文件清单和下载结果均保存在使用者自己的电脑中，不由本工具上传、收集或转发。
 
-This tool leverages [Figma's REST API](https://www.figma.com/developers/api) and [Playwright](https://playwright.dev/) to automate discovering Figma files and downloading them.
+## 给 AI 的一句话提示词
 
-> [!NOTE]
-> If you are a complete beginner to the terminal and CLI tools, please refer to the [Complete beginner guide](https://github.com/alexchantastic/figma-export/wiki/Complete-beginner-guide) in the wiki.
+> 请阅读本仓库的 README、`package.json`、`.nvmrc` 和 `.env.example`，自行检查并安装项目要求的 Node.js、npm、Google Chrome 与 npm 依赖，创建必要的本地配置后运行检查并启动 `npm run gui`；遇到环境或依赖错误请自主诊断修复，但不要替我填写、读取、输出或上传任何 Figma Token、Cookie、密码等敏感信息。
 
-## Table of contents
+## 功能
 
-- [Requirements](#requirements)
-- [Installation](#installation)
-- [Usage](#usage)
-- [Roadmap](#roadmap)
-- [Commands](#commands)
-- [Known issues](#known-issues)
+- 使用本机 Google Chrome 登录 Figma，支持用户自行完成邮箱、SSO 或双重验证。
+- 使用 Figma Personal Access Token 读取有权访问的团队、项目和文件清单。
+- 浏览团队文件、个人草稿以及与我共享的文件。
+- 批量加入下载队列，并支持暂停、继续、移除和失败重试。
+- 保持团队和项目目录层级，将 `.fig`、`.jam`、`.deck` 文件保存到指定的本机目录。
+- 下载记录、配置和浏览器登录状态仅保存在本地，并被 Git 忽略。
 
-## Requirements
+## 运行要求
 
-- Node.js 20.18.1+ (Node 24 LTS recommended)
-- npm 10.8.2+ (npm 11 LTS recommended)
-- **Google Chrome installed on this machine**
+- Node.js 20.18.1 或更高版本；仓库的 `.nvmrc` 推荐 Node.js 24.16.0。
+- npm 10.8.2 或更高版本。
+- **本机必须安装 Google Chrome。**
+- 一个能够访问目标文件的 Figma 账号。
+- 一个具有文件内容访问权限的 [Figma Personal Access Token](https://www.figma.com/developers/api#authentication)。
 
-This app launches the system Google Chrome with a dedicated profile under `.auth/`. It does **not** download Chrome for you, and Chromium / Edge / Arc are not substitutes for the GUI login + local export path. `npm install` only installs project dependencies and Playwright's Chromium (mainly for CLI/tests).
+> [!IMPORTANT]
+> 本工具的网页登录与可视化本地下载流程只在 **Google Chrome** 上测试过。其他浏览器（包括 Chromium、Microsoft Edge、Arc 等）均未测试，不保证可以正常工作。
 
-You will also need a [Figma access token](https://www.figma.com/developers/api#authentication) with scope access to **file content** that you can generate through your Figma user profile settings.
+还需要在 Figma 中关闭“使用桌面应用打开链接”，否则下载可能无法开始。设置方法请参考 [Figma 官方说明](https://help.figma.com/hc/articles/360039824334-Open-links-in-the-desktop-app#h_01HW8HDP9DN3HTMQ65XQMXR88A)。
 
-> [!NOTE]
-> You must disable opening links in the Figma desktop app in order for downloads to work. See the [Figma docs](https://help.figma.com/hc/articles/360039824334-Open-links-in-the-desktop-app#h_01HW8HDP9DN3HTMQ65XQMXR88A) on how to disable this setting.
-
-## Installation
-
-1. Clone the repository or download the latest release
-2. `cd` into the repository
-3. Run `npm install`
-
-### Continue development on another device
-
-The repository includes safe configuration templates but never real credentials or browser sessions:
+## 安装
 
 ```sh
-git clone https://github.com/aigc17/figma-export-local.git
-cd figma-export-local
-npm ci
+git clone https://github.com/aigc17/figma-export-local-share.git
+cd figma-export-local-share
+
+# 如果使用 nvm，切换到项目推荐的 Node.js 版本
+nvm install
+nvm use
+
+# 安装项目依赖
+npm install
+```
+
+`npm install` 会安装项目依赖以及 Playwright 使用的 Chromium；但项目的网页登录和可视化本地下载仍需要系统中已经安装 Google Chrome。
+
+## 启动可视化工具
+
+```sh
+npm run gui
+```
+
+启动后打开：
+
+```text
+http://127.0.0.1:4310
+```
+
+然后按页面提示操作：
+
+1. 点击“选择账号并登录”，在项目打开的专用 Google Chrome 窗口中登录 Figma。
+2. 填写 Figma Personal Access Token 并点击“校验”。
+3. 网页登录身份和 Token 身份一致后进入工作台。
+4. 选择团队、项目或个人空间中的文件，并加入本地下载队列。
+5. 下载过程中保持专用 Google Chrome 窗口开启。
+
+首次使用建议先下载一个较小的文件，确认登录、权限和保存目录均正常后，再开始批量下载。
+
+## 开发模式
+
+```sh
+npm run dev
+```
+
+开发模式地址：
+
+- 前端：`http://127.0.0.1:4311`
+- 本地 API：`http://127.0.0.1:4310`
+
+## 本地配置与数据
+
+可复制环境变量模板：
+
+```sh
 cp .env.example .env
-mkdir -p .local
-cp config.example.json .local/config.json
-npm run gui
 ```
 
-Then open `http://127.0.0.1:4310`, enter the new device's Figma Personal Access Token, and click **打开 Chrome 登录** once to create that device's Chrome profile. Edit either `.env` or `.local/config.json` for local values; both remain ignored by Git. Never put a real Token, password, or Figma auth cookie into the tracked example files.
+也可以直接在可视化页面中填写所需配置。以下内容均已加入 `.gitignore`，不会被正常的 Git 提交收录：
 
-## Usage
+- `.env`：本机环境变量。
+- `.auth/`：工具专用的 Google Chrome 登录档案。
+- `.local/`：本地配置、文件清单缓存与下载历史。
+- `downloads/`：默认下载目录。
 
-### Visual console
+请勿把真实的 Token、Cookie、密码、浏览器档案或下载文件提交到仓库。
 
-Build and start the local-only web console:
+## 常用命令
 
-```sh
-npm run gui
-```
+| 命令 | 用途 |
+| --- | --- |
+| `npm run gui` | 构建并启动可视化工具 |
+| `npm run dev` | 启动前端和本地 API 开发服务 |
+| `npm run verify` | 执行类型检查、Lint、测试和生产构建 |
+| `npm test` | 运行服务端测试 |
+| `npm run build` | 构建前端生产文件 |
+| `npm run get-team-files -- <团队 ID>` | 通过团队 ID 生成 CLI 文件清单 |
+| `npm run get-project-files -- <项目 ID>` | 通过项目 ID 生成 CLI 文件清单 |
+| `npm run start` | 使用 CLI 文件清单开始下载 |
 
-Open `http://127.0.0.1:4310`, then:
+## 注意事项
 
-1. Click **打开 Chrome 登录**. Your installed Google Chrome opens with a dedicated persistent tool profile so you can complete email, SSO, or 2FA login yourself. Keep that dedicated window open while refreshing inventory or downloading. Later runs reuse this login state.
-2. Save a Figma Personal Access Token, click **校验**, and enter the workspace after the login and Token identities match.
-3. Select files from teams / drafts / shared sources, and start a small one-file verification run before a larger batch.
-4. Watch live progress, pause/resume the queue, or retry failed items.
+- 只能下载当前 Figma 账号有权访问且允许保存本地副本的文件。
+- 大型文件的准备和下载时间可能较长，请勿提前关闭专用 Google Chrome 窗口。
+- 登录状态、Token 和文件访问权限发生变化时，需要重新连接或校验账号。
+- 本项目仅用于备份或下载你有权访问的内容；使用时请遵守 Figma 的服务条款及所在组织的数据管理要求。
 
-> This product ships **local download only**. Cloud-copy / dual-account migration is intentionally out of scope.
+## 许可证
 
-The browser profile is stored under `.auth/`, local configuration under `.local/`, and both directories are excluded from Git. `.env.example` and `config.example.json` document the portable configuration structure. The token is used only for Figma's official project/file inventory API; the interactive browser session performs the local-copy download.
-
-For frontend development, run `npm run dev`. Vite serves the UI on port `4311` and proxies `/api` to the local Express service on port `4310`.
-
-### CLI
-
-### Environment variables
-
-Create a `.env` file at the root of the repository:
-
-```sh
-FIGMA_EMAIL="email@example.com"
-FIGMA_PASSWORD="hunter2"
-FIGMA_ACCESS_TOKEN="figd_abcdefghijklmnopqrstuvwxyz"
-DOWNLOAD_PATH="/Users/anonymous/Downloads" # Absolute path where files will be downloaded to
-WAIT_TIMEOUT=10000 # Time in ms to wait between downloads (defaults to 10000)
-```
-
-> [!CAUTION]
-> Figma has started to implement anti-automation detection which may cause issues with using this tool. It is recommended that you do not set a lower `WAIT_TIMEOUT` than `10000`. To be on the safer side, you may want to increase it even further.
-
-If you are using SSO to log in to Figma, you can either manually set a password (see [wiki](https://github.com/alexchantastic/figma-export/wiki/Manually-setting-a-Figma-password)) _or_ you can provide your Figma auth session cookie through `FIGMA_AUTH_COOKIE` in lieu of `FIGMA_EMAIL` and `FIGMA_PASSWORD`:
-
-```sh
-FIGMA_AUTH_COOKIE="my-auth-cookie-value"
-FIGMA_ACCESS_TOKEN="figd_abcdefghijklmnopqrstuvwxyz"
-DOWNLOAD_PATH="/Users/anonymous/Downloads"
-WAIT_TIMEOUT=10000
-```
-
-The value for `FIGMA_AUTH_COOKIE` should be the value of the `__Host-figma.authn` cookie. Please refer to the [wiki](https://github.com/alexchantastic/figma-export/wiki/Getting-your-Figma-auth-session-cookie) on how to grab this value.
-
-### Generating files.json
-
-`files.json` determines which Figma files within your account will be downloaded.
-
-> [!TIP]
-> Drafts are just a hidden project in Figma so you can absolutely download them with figma-export. Check out the [wiki](https://github.com/alexchantastic/figma-export/wiki/Downloading-draft-files) to learn about how to grab the drafts project ID.
-
-It is recommended that you use one of the built-in commands to generate `files.json`:
-
-- `npm run get-team-files {team_ids ...}` - Gets all files for all projects within given team IDs (space separated)
-  - Example: `npm run get-team-files 12345 67890`
-- `npm run get-project-files {project_ids ...}` - Gets all files for given project IDs (space separated)
-  - Example: `npm run get-project-files 12345 67890`
-
-To find your Figma team ID, navigate to your [Figma home](https://www.figma.com/files/), right click your team in the left sidebar, and then click **Copy link**. The last segment of the URL that you copied will contain your team ID: `https://www.figma.com/files/team/1234567890`.
-
-To find a project ID, navigate to your team's home, right click the project, and then click **Copy link**. The last segment of the URL that you copied will contain the project ID: `https://www.figma.com/files/project/1234567890`.
-
-You are free to manually construct this file as long as it follows this structure:
-
-```json
-[
-  {
-    "name": String,
-    "id": String,
-    "team_id": String?,
-    "files": [
-      {
-        "key": String,
-        "name": String,
-        "downloaded": Boolean?
-      },
-      ...
-    ]
-  },
-  ...
-]
-```
-
-This is a modified structure from the return value of [Figma's GET project files](https://www.figma.com/developers/api#get-project-files-endpoint) endpoint.
-
-#### Filtering files by date
-
-You can filter files by their last modified date using the `-last-modified-before` and `-last-modified-after` flags.
-
-- `-last-modified-before <date>`: Only download files that were last modified before the specified date.
-- `-last-modified-after <date>`: Only download files that were last modified after the specified date.
-
-Any date format supported by JavaScript's `Date.parse()` is accepted (such as `YYYY-MM-DD` or ISO 8601 strings).
-
-**Examples:**
-
-- Only get files modified after `2026-06-01`:
-  ```sh
-  npm run get-team-files -- 12345 67890 -last-modified-after 2026-06-01
-  ```
-- Get files modified between `2026-05-01` and `2026-06-01`:
-  ```sh
-  npm run get-project-files -- 12345 -last-modified-after 2026-05-01 -last-modified-before 2026-06-01
-  ```
-
-### Starting the downloads
-
-Once you have generated `files.json`, you can then run `npm run start` to start the downloads. The status of each download will be shown in the console.
-
-Each file will be downloaded to your specified `DOWNLOAD_PATH` in a folder named with the project's name and ID. Each file will be saved as the file's name and ID (key). The folder structure will look something like this:
-
-```
-Project A (12345)/
-├── File X (123).fig
-└── File Y (456).fig
-Project B (67890)/
-└── File Z (789).fig
-```
-
-If you ran `get-team-files`, your `files.json` will also have references to the team ID(s) so projects will be placed in a folder named after the team ID. In which case, the folder structure will look something like this:
-
-```
-1029384756/
-├── Project A (12345)/
-│   ├── File X (123).fig
-│   └── File Y (456).fig
-└── Project B (67890)/
-    └── File Z (789).fig
-5647382910/
-└── Project C (45678)/
-    └── File W (012).fig
-```
-
-### Download tracking
-
-Each successful file download will be tracked in `files.json` by adding a `"downloaded": true` property to the corresponding file object.
-
-If a run is stopped or fails midway, running `npm run start` again will automatically resume downloading only the remaining pending files.
-
-To bypass tracking and force-download all files from scratch (including those already downloaded), run:
-
-```sh
-npm run start:force
-```
-
-### Limiting downloads
-
-You can limit the number of files downloaded in a single run using the `-limit` flag:
-
-```sh
-npm run start -- -limit 10
-```
-
-This will download only the first 10 pending (not yet downloaded) files and then stop. This is useful for testing your setup or working around Figma's anti-automation measures by downloading in smaller batches.
-
-### Parallel downloads
-
-Parallel downloads are disabled by default. To enable them, update the following properties in `playwright.config.ts`:
-
-```ts
-export default defineConfig({
-  ...
-  fullyParallel: true,
-  workers: 3, // The maximum number of parallel downloads
-  ...
-});
-```
-
-> [!CAUTION]
-> It is not advised to use parallel downloads as Figma has started to invoke anti-automation safe guards.
-
-### Retrying failed downloads
-
-If you encounter downloads that fail, you can attempt to re-run _only_ those failed downloads using the `npm run retry` command.
-
-Note that downloads may fail due to any number of reasons, but typically it is due to reaching the Playwright timeout. You can increase this timeout by updating the `timeout` configuration in `playwright.config.ts`.
-
-## Commands
-
-The following commands are available via `npm run`:
-
-| Command             | Description                                                |
-| ------------------- | ---------------------------------------------------------- |
-| `get-team-files`    | Generates `files.json` from Figma team ID(s)               |
-| `get-project-files` | Generates `files.json` from Figma project ID(s)            |
-| `start`             | Starts downloads                                           |
-| `start:force`       | Starts downloads, forcing all files to be downloaded again |
-| `retry`             | Retries failed downloads from last run                     |
-| `dry-run`           | Lists files that will be downloaded                        |
-| `report`            | Show an HTML report of the last run                        |
-
-At any time, you can press `ctrl+c` to stop a command.
-
-## Roadmap
-
-- Harden bulk local-copy downloads, queue recovery, and inventory freshness.
-- Keep the product focused on local export; cloud migration is outside this repository.
-
-## Known issues
-
-- Two-factor authentication is not supported (suggest temporarily disabling two-factor authentication)
-- You must have editor access to a file in order to download it
-- Some downloads may take a long time (large file size, slow internet connection, etc.) which can trigger the Playwright timeout and lead to a failed download (suggest increasing the `timeout` in `playwright.config.ts`)
-- Figma will invoke anti-automation measures based off of how many files you download (suggest using a `WAIT_TIMEOUT` of at least `10000`)
-- If you have the setting for opening links in the Figma desktop app enabled, downloads will not start (suggest [disabling the setting](https://help.figma.com/hc/articles/360039824334-Open-links-in-the-desktop-app#h_01HW8HDP9DN3HTMQ65XQMXR88A))
+本项目采用 [MIT License](LICENSE)。
