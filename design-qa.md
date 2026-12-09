@@ -3,13 +3,20 @@
 ## Evidence
 
 - Source visual truth: [Figma Pricing](https://www.figma.com/pricing/)
-- Source capture: `/var/folders/0y/0pg0bj293p79bzsd_lqn_1m80000gn/T/figma-transit-design-qa/figma-pricing-reference.jpg`
+- Source visual truth 采样日期：2026-07-31（见 DESIGN.md）；本文首次提交于 2026-08-05（提交 `c77a9ee`）
 - Implementation: `http://127.0.0.1:4310/`
-- Implementation capture: `/var/folders/0y/0pg0bj293p79bzsd_lqn_1m80000gn/T/figma-transit-design-qa/figma-transit-light.jpg`
 - State: 亮色模式、已连接工作台、准备下载视图、未选择文件
-- Source capture: 1265 × 712 px；source CSS viewport 1280 × 720，DPR 2
-- Implementation capture: 2275 × 1280 px；implementation CSS viewport 1707 × 960，DPR 0.75（应用窗口缩放）
+- 原始截图不随仓库发布：当时的参考页截图与实现截图只存放在作者机器的系统临时目录，仓库内没有这两个文件。下文的尺寸与实测值是当时留下的历史记录，不是可点开的附件。
+- 历史截图尺寸：source 1265 × 712 px（source CSS viewport 1280 × 720，DPR 2）；implementation 2275 × 1280 px（implementation CSS viewport 1707 × 960，DPR 0.75，应用窗口缩放）
 - Normalization: 本任务迁移视觉语言而非克隆 Pricing 布局；全景比较用于确认黑白灰/多彩比例，组件级 computed-style 采样用于消除窗口缩放差异
+
+### How to reproduce the evidence
+
+1. 参考页：在浏览器打开 [Figma Pricing](https://www.figma.com/pricing/)。线上页面会更新，与 2026-07-31 的采样可能有差异，颜色与组件比例以 DESIGN.md 的“参考页实测”表为准。
+2. 实现页：在仓库根目录运行 `npm install`，再运行 `npm run gui`（先构建再启动本地服务），打开 `http://127.0.0.1:4310/`。开发模式运行 `npm run dev`，前端地址为 `http://127.0.0.1:4311/`。
+3. 状态：使用亮色模式，完成 Figma 凭据配对进入工作台，停在“准备下载”视图且不选择任何文件。该状态需要真实 Figma 账号，仓库不提供示例数据。
+4. 复核“Post-fix evidence”中的实测值：在浏览器开发者工具里选中对应元素，查看 Computed 样式（背景色、前景色、圆角、`box-shadow`、`background-image`），与下文数值对照。
+5. 复核“Interaction and runtime checks”：运行 `npm run verify`（类型检查、Lint、测试、构建）。当前测试数量可能与下文历史记录的 26 项不同，以命令输出为准。
 
 ## Full-view comparison
 
